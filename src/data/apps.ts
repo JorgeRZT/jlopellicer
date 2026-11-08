@@ -127,6 +127,30 @@ export const apps: App[] = [
     download: true,
   },
   {
+    slug: 'wisplet',
+    name: 'wisplet',
+    repo: 'JorgeRZT/wisplet',
+    icon: '/apps/wisplet.svg',
+    description: {
+      es: 'Cliente BitTorrent solo de descarga en Rust: ~20 MiB de RAM, interfaz de terminal en vivo y servidor MCP para controlarlo desde un LLM.',
+      en: 'Download-only BitTorrent client in Rust: ~20 MiB of RAM, a live terminal UI and an MCP server so an LLM can drive it.',
+    },
+    features: {
+      es: [
+        'Unas 4 veces menos CPU y 4,5 veces menos memoria que Transmission en la misma descarga; en reposo usa ~1 MiB y 0 % de CPU.',
+        'Interfaz de terminal que se actualiza sola, y servidor MCP con 13 tools para que Claude u otro LLM añada, pause o busque descargas.',
+        'Demonio en segundo plano con inicio al arrancar sesión, carpeta vigilada para .torrent y movimiento automático de las descargas terminadas.',
+      ],
+      en: [
+        'About 4x less CPU and 4.5x less memory than Transmission on the same download; idle it uses ~1 MiB and 0% CPU.',
+        'Terminal UI that refreshes by itself, and an MCP server with 13 tools so Claude or another LLM can add, pause or search downloads.',
+        'Background daemon that starts at login, a watch folder for .torrent files and automatic moving of finished downloads.',
+      ],
+    },
+    tags: ['macOS', 'Rust', 'CLI', 'MCP'],
+    platform: { es: 'macOS (se instala desde el código con ./install.sh)', en: 'macOS (installed from source with ./install.sh)' },
+  },
+  {
     slug: 'my-custom-api',
     name: 'My Custom API',
     repo: 'JorgeRZT/my-custom-api',
