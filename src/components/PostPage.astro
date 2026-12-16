@@ -2,12 +2,15 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { ui, path, otherLang, type Lang } from '../i18n';
+import '../styles/post.css';
 const { lang, post } = Astro.props as { lang: Lang; post: Awaited<ReturnType<typeof getCollection<'blog'>>>[number] };
 const t = ui[lang];
 const slug = post.id.slice(3);
 const other = otherLang(lang);
 const translated = (await getCollection('blog', (p) => p.id === `${other}/${slug}` && !p.data.draft)).length > 0;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const sections = headings.filter((heading) => heading.depth === 2);
+const readingMinutes = Math.max(1, Math.ceil((post.body ?? '').split(/\s+/).length / 220));
 const fmt = new Intl.DateTimeFormat(t.dateLocale, { dateStyle: 'long' });
 const here = `${path(lang, 'blog')}${slug}/`;
 const there = `${path(other, 'blog')}${slug}/`;
@@ -19,12 +22,95 @@ const there = `${path(other, 'blog')}${slug}/`;
   alt={translated ? there : path(other, 'blog')}
   alternates={translated ? { [lang]: here, [other]: there } : undefined}
 >
-  <div class="wrap">
-    <article class="page-head prose" style="padding-bottom:4rem">
-      <p class="eyebrow">{fmt.format(post.data.date)}</p>
-      <h1 style="font-size:clamp(2rem,5vw,3rem)">{post.data.title}</h1>
-      <Content />
-      <p><a href={path(lang, 'blog')}>{t.blog.back}</a></p>
-    </article>
-  </div>
+  <article class="post" aria-labelledby="post-title">
+    <header class="post-header">
+      <a class="post-back" href={path(lang, 'blog')}>{t.blog.back}</a>
+      <p class="post-category">{t.blog.eyebrow}</p>
+      <h1 id="post-title" tabindex="-1">{post.data.title}</h1>
+      <div class="post-meta">
+        <time datetime={post.data.date.toISOString()}>{fmt.format(post.data.date)}</time>
+        <span aria-hidden="true">·</span>
+        <span>{readingMinutes} {t.blog.readTime}</span>
+      </div>
+    </header>
+    <div class="post-layout">
+      <div class="post-reader">
+        {sections.length > 1 && (
+          <details class="post-contents-mobile">
+            <summary>{t.blog.contents}</summary>
+            <nav aria-label={t.blog.contents}>
+              <ol>
+                {sections.map((section) => (
+                  <li><a href={`#${section.slug}`}>{section.text}</a></li>
+                ))}
+              </ol>
+            </nav>
+          </details>
+        )}
+        <div class="post-body" data-table-label={t.blog.tableLabel} data-table-hint={t.blog.tableHint}>
+          <Content />
+        </div>
+        <footer class="post-footer">
+          <a href={path(lang, 'blog')}>{t.blog.back}</a>
+          <a href="#post-title">{t.blog.backToTop} <span aria-hidden="true">↑</span></a>
+        </footer>
+      </div>
+      {sections.length > 1 && (
+        <aside class="post-contents">
+          <nav aria-label={t.blog.contents}>
+            <p class="post-contents-title">{t.blog.contents}</p>
+            <ol>
+              {sections.map((section) => (
+                <li><a href={`#${section.slug}`}>{section.text}</a></li>
+              ))}
+            </ol>
+          </nav>
+        </aside>
+      )}
+    </div>
+  </article>
 </Base>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.post-body').forEach((body) => {
+    body.querySelectorAll('table').forEach((table) => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'post-table';
+      wrapper.tabIndex = 0;
+      wrapper.setAttribute('role', 'region');
+      wrapper.setAttribute('aria-label', body.dataset.tableLabel ?? '');
+      table.before(wrapper);
+      wrapper.append(table);
+
+      const headers = Array.from(table.tHead?.rows[0]?.cells ?? []);
+      const rows = Array.from(table.tBodies).flatMap((tbody) => Array.from(tbody.rows));
+      const canStack = headers.length === 2 && table.tHead?.rows.length === 1 && !table.tFoot
+        && [...headers, ...rows.flatMap((row) => Array.from(row.cells))]
+          .every((cell) => cell.colSpan === 1 && cell.rowSpan === 1)
+        && rows.every((row) => row.cells.length === headers.length);
+      if (canStack) {
+        wrapper.classList.add('post-table--stacked');
+        table.setAttribute('role', 'table');
+        table.tHead?.setAttribute('role', 'rowgroup');
+        table.tHead?.rows[0].setAttribute('role', 'row');
+        headers.forEach((header) => {
+          header.scope = 'col';
+          header.setAttribute('role', 'columnheader');
+        });
+        Array.from(table.tBodies).forEach((tbody) => tbody.setAttribute('role', 'rowgroup'));
+        rows.forEach((row) => {
+          row.setAttribute('role', 'row');
+          Array.from(row.cells).forEach((cell, index) => {
+            cell.dataset.label = headers[index].textContent ?? '';
+            cell.setAttribute('role', cell.tagName === 'TH' ? 'rowheader' : 'cell');
+          });
+        });
+      }
+
+      const hint = document.createElement('p');
+      hint.className = 'post-table-hint';
+      hint.textContent = body.dataset.tableHint ?? '';
+      wrapper.after(hint);
+    });
+  });
+</script>
