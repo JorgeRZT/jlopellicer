@@ -1,0 +1,139 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import { ui, path, type Lang } from '../i18n';
+import '../styles/post.css';
+import '../styles/blog-reader.css';
+
+const { lang, posts } = Astro.props as { lang: Lang; posts: CollectionEntry<'blog'>[] };
+const t = ui[lang];
+const previews = await Promise.all(posts.map(async (post) => ({ post, ...await render(post) })));
+---
+<dialog class="blog-reader" aria-labelledby="blog-reader-title" aria-describedby="blog-reader-description">
+  <header class="blog-reader-header">
+    <div>
+      <p class="blog-reader-eyebrow">{t.blog.preview}</p>
+      <h2 id="blog-reader-title"></h2>
+      <p id="blog-reader-description"></p>
+    </div>
+    <button type="button" class="blog-reader-close" aria-label={t.blog.close} autofocus>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+    </button>
+  </header>
+  <div class="blog-reader-content"></div>
+  <footer class="blog-reader-footer">
+    <button type="button" class="blog-reader-dismiss">{t.blog.close}</button>
+    <a class="btn blog-reader-full">{t.blog.readFull}<span aria-hidden="true"> ↗</span></a>
+  </footer>
+</dialog>
+
+{previews.map(({ post, Content, headings }) => (
+  <template data-blog-preview={post.id} data-title={post.data.title} data-description={post.data.description} data-url={`${path(lang, 'blog')}${post.id.slice(3)}/`}>
+    <div class:list={['blog-reader-layout', { 'blog-reader-layout--plain': headings.length === 0 }]}>
+      {headings.length > 0 && (
+        <details class="blog-reader-outline" open>
+          <summary>{t.blog.contents}</summary>
+          <nav aria-label={t.blog.contents}>
+            <ol>
+              <li><a href="#reader-start">{t.blog.introduction}</a></li>
+              {headings.map((heading) => (
+                <li style={`--heading-level:${Math.min(Math.max(heading.depth - 2, 0), 2)}`}>
+                  <a href={`#reader-${heading.slug}`}>{heading.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </details>
+      )}
+      <div class="blog-reader-scroll">
+        <div class="post-body" id="reader-start" tabindex="-1" data-table-label={t.blog.tableLabel} data-table-hint={t.blog.tableHint}>
+          <Content />
+        </div>
+      </div>
+    </div>
+  </template>
+))}
+
+<script>
+  import { enhanceArticleTables } from '../scripts/article-tables';
+
+  const dialog = document.querySelector<HTMLDialogElement>('.blog-reader')!;
+  const content = dialog.querySelector<HTMLElement>('.blog-reader-content')!;
+  const title = dialog.querySelector<HTMLElement>('#blog-reader-title')!;
+  const description = dialog.querySelector<HTMLElement>('#blog-reader-description')!;
+  const full = dialog.querySelector<HTMLAnchorElement>('.blog-reader-full')!;
+  const templates = Array.from(document.querySelectorAll<HTMLTemplateElement>('template[data-blog-preview]'));
+  let stopWatching = () => {};
+
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const card = (event.target as Element).closest<HTMLAnchorElement>('[data-blog-open]');
+    if (!card) return;
+    const template = templates.find((item) => item.dataset.blogPreview === card.dataset.blogOpen);
+    if (!template) return;
+    event.preventDefault();
+
+    title.textContent = template.dataset.title ?? '';
+    description.textContent = template.dataset.description ?? '';
+    full.href = template.dataset.url!;
+    content.replaceChildren(template.content.cloneNode(true));
+    const body = content.querySelector<HTMLElement>('.post-body')!;
+    const headingIds = new Map<string, string>();
+    body.querySelectorAll<HTMLElement>('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]').forEach((heading) => {
+      headingIds.set(heading.id, `reader-${heading.id}`);
+      heading.id = `reader-${heading.id}`;
+      heading.tabIndex = -1;
+    });
+    body.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
+      const target = headingIds.get(decodeURIComponent(link.hash.slice(1)));
+      if (target) link.hash = target;
+    });
+    const outline = content.querySelector<HTMLDetailsElement>('.blog-reader-outline');
+    if (outline) outline.open = matchMedia('(min-width: 761px)').matches;
+    enhanceArticleTables(content);
+    dialog.showModal();
+    const scroller = content.querySelector<HTMLElement>('.blog-reader-scroll')!;
+    const links = Array.from(content.querySelectorAll<HTMLAnchorElement>('.blog-reader-outline a'));
+    const targets = links.map((link) => content.querySelector<HTMLElement>(`#${CSS.escape(decodeURIComponent(link.hash.slice(1)))}`));
+    let active = -1;
+    const updateLocation = () => {
+      let next = 0;
+      targets.forEach((target, index) => {
+        if (target && target.getBoundingClientRect().top <= scroller.getBoundingClientRect().top + 64) next = index;
+      });
+      if (next === active) return;
+      active = next;
+      links.forEach((link, index) => {
+        if (index === active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    };
+    scroller.addEventListener('scroll', updateLocation, { passive: true });
+    stopWatching = () => scroller.removeEventListener('scroll', updateLocation);
+    updateLocation();
+  });
+
+  dialog.querySelectorAll('.blog-reader-close, .blog-reader-dismiss').forEach((button) => {
+    button.addEventListener('click', () => dialog.close());
+  });
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) {
+      const bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+    }
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!link || !content.contains(link)) return;
+    const target = content.querySelector<HTMLElement>(`#${CSS.escape(decodeURIComponent(link.hash.slice(1)))}`);
+    if (!target) return;
+    event.preventDefault();
+    if (matchMedia('(max-width: 760px)').matches) {
+      const outline = content.querySelector<HTMLDetailsElement>('.blog-reader-outline');
+      if (outline) outline.open = false;
+    }
+    target.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    target.focus({ preventScroll: true });
+  });
+  dialog.addEventListener('close', () => {
+    stopWatching();
+    content.replaceChildren();
+  });
+</script>

@@ -1,0 +1,23 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { ui, path, type Lang } from '../i18n';
+
+const { lang, posts, compact = false } = Astro.props as { lang: Lang; posts: CollectionEntry<'blog'>[]; compact?: boolean };
+const t = ui[lang];
+const fmt = new Intl.DateTimeFormat(t.dateLocale, { dateStyle: 'long' });
+---
+<div class:list={['blog-cards', { 'blog-cards--compact': compact }]}>
+  <div class="blog-cards-grid">
+    {posts.map((post) => (
+      <a class="blog-card" href={`${path(lang, 'blog')}${post.id.slice(3)}/`} data-blog-open={post.id} aria-label={post.data.title} aria-haspopup="dialog">
+        <span class="blog-card-category">{t.blog.eyebrow}</span>
+        <h3>{post.data.title}</h3>
+        <p>{post.data.description}</p>
+        <div class="blog-card-meta">
+          <time datetime={post.data.date.toISOString()}>{fmt.format(post.data.date)}</time>
+          <span aria-hidden="true">↗</span>
+        </div>
+      </a>
+    ))}
+  </div>
+</div>

@@ -5,6 +5,8 @@ import { ui, path, otherLang, type Lang } from '../i18n';
 import { contact, content } from '../data/profile';
 import { apps } from '../data/apps';
 import AppIcon from './AppIcon.astro';
+import BlogCards from './BlogCards.astro';
+import BlogReader from './BlogReader.astro';
 
 const { lang } = Astro.props as { lang: Lang };
 const t = ui[lang];
@@ -12,7 +14,8 @@ const c = content[lang];
 const keys = Object.keys(t.chat.prompts) as (keyof typeof t.chat.prompts)[];
 const posts = (await getCollection('blog', (p) => p.id.startsWith(`${lang}/`) && !p.data.draft))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-const fmt = new Intl.DateTimeFormat(t.dateLocale, { dateStyle: 'long' });
+const featuredPosts = posts.slice(0, 5);
+const latestPosts = posts.slice(0, 2);
 ---
 <Base lang={lang} alt={path(otherLang(lang))} alternates={{ es: path('es'), en: path('en') }}>
   <div class="chat landing">
@@ -24,6 +27,12 @@ const fmt = new Intl.DateTimeFormat(t.dateLocale, { dateStyle: 'long' });
           <p class="eyebrow">{c.role}</p>
           <h1>{t.chat.hello} {contact.name}</h1>
           <p class="lead">{c.tagline}</p>
+          {latestPosts.length > 0 && (
+            <section class="chat-featured" aria-label={t.blog.latest}>
+              <h2>{t.blog.latest}</h2>
+              <BlogCards lang={lang} posts={latestPosts} compact />
+            </section>
+          )}
           <p class="muted">{t.chat.hint}</p>
         </div>
       </div>
@@ -103,9 +112,7 @@ const fmt = new Intl.DateTimeFormat(t.dateLocale, { dateStyle: 'long' });
         <h2>{t.blog.title}</h2>
         {posts.length === 0 && <p class="muted">{t.chat.noPosts}</p>}
         {posts.length > 0 && (
-          <ul class="list">
-            {posts.slice(0, 5).map((p) => <li><a href={`${path(lang, 'blog')}${p.id.slice(3)}/`}>{p.data.title}</a> <span class="muted">· {fmt.format(p.data.date)}</span></li>)}
-          </ul>
+          <BlogCards lang={lang} posts={featuredPosts} />
         )}
         <p><a href={path(lang, 'blog')}>{t.chat.allPosts}</a></p>
       </div>
@@ -118,7 +125,8 @@ const fmt = new Intl.DateTimeFormat(t.dateLocale, { dateStyle: 'long' });
       </div>
     </div>
   </div>
-  <noscript><style>#sections[hidden]{display:block}#composer{display:none}#sections{padding:0 24px 24px;max-width:760px;margin:0 auto}.chat.landing{display:block;overflow:auto}</style></noscript>
+  {featuredPosts.length > 0 && <BlogReader lang={lang} posts={featuredPosts} />}
+  <noscript><style>#sections[hidden]{display:block}#composer,.chat-featured{display:none}#sections{padding:0 24px 24px;max-width:760px;margin:0 auto}.chat.landing{display:block;overflow:auto}</style></noscript>
 </Base>
 
 <style is:global>
@@ -126,7 +134,9 @@ const fmt = new Intl.DateTimeFormat(t.dateLocale, { dateStyle: 'long' });
   .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .chat .log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 32px 20px 16px; scroll-behavior: smooth; }
   .chat.landing { justify-content: center; }
-  .chat.landing .log { flex: none; overflow: visible; padding-bottom: 12px; }
+  .chat.landing .log { flex: 0 1 auto; overflow-y: auto; padding-bottom: 12px; }
+  .chat-featured { margin-top: 1.75rem; }
+  .chat:not(.landing) .chat-featured { display: none; }
   .chat .thread { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
   .chat .msg { display: flex; gap: 14px; }
   .chat .msg.me { justify-content: flex-end; }
