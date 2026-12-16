@@ -27,6 +27,12 @@ const there = `${path(other, 'blog')}${slug}/`;
       <a class="post-back" href={path(lang, 'blog')}>{t.blog.back}</a>
       <p class="post-category">{t.blog.eyebrow}</p>
       <h1 id="post-title" tabindex="-1">{post.data.title}</h1>
+      {translated && (
+        <a class="post-translation post-translation--outlined" href={there} lang={other} hreflang={other} rel="alternate">
+          {t.blog.readTranslation}
+          <svg class="post-translation-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+        </a>
+      )}
       <div class="post-meta">
         <time datetime={post.data.date.toISOString()}>{fmt.format(post.data.date)}</time>
         <span aria-hidden="true">·</span>

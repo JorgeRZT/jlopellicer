@@ -6,6 +6,7 @@ export const ui = {
   es: {
     nav: { home: 'Inicio', apps: 'Apps', blog: 'Blog' },
     switchTo: 'English',
+    languageLabel: 'Idioma',
     siteTitle: 'Jorge López Pellicer — Solutions Consultant | Adobe Experience Cloud',
     siteDescription:
       'Jorge López Pellicer. Solutions Consultant en Adobe, antes arquitecto de Adobe Experience Manager.',
@@ -44,6 +45,7 @@ export const ui = {
       readTime: 'min de lectura', contents: 'En este artículo', backToTop: 'Volver arriba',
       tableLabel: 'Tabla del artículo', tableHint: 'Desplaza la tabla lateralmente para ver todas las columnas.',
       readFull: 'Leer artículo completo',
+      readTranslation: 'Read in English',
       preview: 'Vista previa del artículo', close: 'Cerrar', introduction: 'Introducción', latest: 'Lo más reciente',
     },
     notFound: { title: 'Página no encontrada', home: 'Volver al inicio' },
@@ -53,6 +55,7 @@ export const ui = {
   en: {
     nav: { home: 'Home', apps: 'Apps', blog: 'Blog' },
     switchTo: 'Español',
+    languageLabel: 'Language',
     siteTitle: 'Jorge López Pellicer — Solutions Consultant | Adobe Experience Cloud',
     siteDescription:
       'Jorge López Pellicer. Solutions Consultant at Adobe, previously an Adobe Experience Manager architect.',
@@ -91,6 +94,7 @@ export const ui = {
       readTime: 'min read', contents: 'On this page', backToTop: 'Back to top',
       tableLabel: 'Article table', tableHint: 'Scroll the table sideways to see all columns.',
       readFull: 'Read full article',
+      readTranslation: 'Leer en español',
       preview: 'Article preview', close: 'Close', introduction: 'Introduction', latest: 'Latest posts',
     },
     notFound: { title: 'Page not found', home: 'Back to home' },

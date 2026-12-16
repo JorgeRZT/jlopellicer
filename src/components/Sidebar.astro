@@ -1,5 +1,5 @@
 ---
-import { ui, path, otherLang, type Lang } from '../i18n';
+import { languages, ui, path, type Lang } from '../i18n';
 interface Props { lang: Lang; alt: string }
 const { lang, alt } = Astro.props;
 const t = ui[lang];
@@ -10,7 +10,6 @@ const links = [
   { href: path(lang, 'blog'), label: t.nav.blog, d: 'M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3' },
 ];
 const active = (h: string) => (h === path(lang) ? current === h : current.startsWith(h));
-const other = otherLang(lang);
 ---
 <aside class="side">
   <a href={path(lang)} class="brand" aria-label="Jorge López Pellicer"><img src="/logo.svg" width="40" height="40" alt="" /><span>Jorge López<br />Pellicer</span></a>
@@ -22,7 +21,18 @@ const other = otherLang(lang);
       </a>
     ))}
   </nav>
-  <a href={alt} class="item lang" hreflang={other} lang={other}><b>{other.toUpperCase()}</b><span>{t.switchTo}</span></a>
+  <div class="language-switch" role="group" aria-label={t.languageLabel}>
+    {languages.map((language) => (
+      <a
+        class:list={['language-option', { 'is-current': language === lang }]}
+        href={language === lang ? current : alt}
+        hreflang={language}
+        lang={language}
+        aria-label={language === 'es' ? 'Español' : 'English'}
+        aria-current={language === lang ? 'true' : undefined}
+      >{language.toUpperCase()}</a>
+    ))}
+  </div>
 </aside>
 <style>
   .side { flex: none; width: 208px; display: flex; flex-direction: column; gap: 20px; padding: 16px 12px; background: var(--surface); border-right: 1px solid var(--line); }
@@ -30,18 +40,24 @@ const other = otherLang(lang);
   .brand:hover { color: var(--ink); text-decoration: none; }
   .brand img { display: block; flex: none; width: 40px; height: 40px; }
   nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
-  .side a:not(.brand) { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 12px; color: var(--muted); font-size: .92rem; font-weight: 500; transition: background .15s, color .15s; }
-  .side a:not(.brand):hover { background: var(--soft); color: var(--ink); text-decoration: none; }
-  .side a.on { background: var(--red-tint); color: var(--red); }
+  .side nav a { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border-radius: 12px; color: var(--muted); font-size: .92rem; font-weight: 500; transition: background .15s, color .15s; }
+  .side nav a:hover { background: var(--soft); color: var(--ink); text-decoration: none; }
+  .side nav a.on { background: var(--red-tint); color: var(--red); }
   .side a:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
   svg { flex: none; }
-  .lang b { flex: none; display: grid; place-items: center; width: 22px; font-size: .72rem; font-weight: 700; }
+  .language-switch { display: inline-flex; flex: none; align-self: flex-start; margin-inline-start: 6px; overflow: hidden; border: 1px solid var(--red); border-radius: 10px; background: var(--surface); }
+  .language-option { display: grid; place-items: center; min-width: 48px; min-height: 38px; padding: 0 .75rem; color: var(--red); font-size: .78rem; font-weight: 700; line-height: 1; }
+  .language-option + .language-option { border-inline-start: 1px solid var(--red); }
+  .language-option:hover { background: var(--red-tint); color: var(--red); text-decoration: none; }
+  .language-option.is-current { background: var(--red); color: var(--surface); }
+  .side .language-option:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
   @media (max-width: 640px) {
     :global(.frame) { flex-direction: column-reverse; }
     .side { width: auto; flex-direction: row; justify-content: space-around; gap: 0; padding: 6px; border-right: 0; border-top: 1px solid var(--line); }
     nav { flex-direction: row; flex: none; gap: 2px; }
     .brand { display: none; }
-    .side a:not(.brand) { flex-direction: column; justify-content: center; gap: 2px; height: 48px; padding: 0 10px; font-size: .68rem; }
-    .lang b { width: auto; height: 22px; display: grid; align-items: center; }
+    .side nav a { flex-direction: column; justify-content: center; gap: 2px; height: 48px; padding: 0 10px; font-size: .68rem; }
+    .language-switch { align-self: center; margin-inline-start: 0; border-radius: 8px; }
+    .language-option { min-width: 38px; min-height: 34px; padding: 0 .6rem; font-size: .7rem; }
   }
 </style>

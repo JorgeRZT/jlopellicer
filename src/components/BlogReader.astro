@@ -1,33 +1,48 @@
 ---
-import { render, type CollectionEntry } from 'astro:content';
-import { ui, path, type Lang } from '../i18n';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { ui, path, otherLang, type Lang } from '../i18n';
 import '../styles/post.css';
 import '../styles/blog-reader.css';
 
 const { lang, posts } = Astro.props as { lang: Lang; posts: CollectionEntry<'blog'>[] };
 const t = ui[lang];
-const previews = await Promise.all(posts.map(async (post) => ({ post, ...await render(post) })));
+const other = otherLang(lang);
+const translations = new Set((await getCollection('blog', (post) => post.id.startsWith(`${other}/`) && !post.data.draft)).map((post) => post.id.slice(3)));
+const previews = await Promise.all(posts.map(async (post) => ({
+  post,
+  ...await render(post),
+  translation: translations.has(post.id.slice(3)) ? `${path(other, 'blog')}${post.id.slice(3)}/` : undefined,
+})));
 ---
 <dialog class="blog-reader" aria-labelledby="blog-reader-title" aria-describedby="blog-reader-description">
   <header class="blog-reader-header">
     <div>
       <p class="blog-reader-eyebrow">{t.blog.preview}</p>
       <h2 id="blog-reader-title"></h2>
-      <p id="blog-reader-description"></p>
     </div>
     <button type="button" class="blog-reader-close" aria-label={t.blog.close} autofocus>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
     </button>
+    <div class="blog-reader-actions">
+      <a class="post-translation post-translation--outlined blog-reader-full">
+        {t.blog.readFull}
+        <svg class="post-translation-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>
+      </a>
+      <a class="post-translation post-translation--outlined blog-reader-translation" lang={other} hreflang={other} rel="alternate" hidden>
+        {t.blog.readTranslation}
+        <svg class="post-translation-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+      </a>
+    </div>
+    <p id="blog-reader-description"></p>
   </header>
   <div class="blog-reader-content"></div>
   <footer class="blog-reader-footer">
     <button type="button" class="blog-reader-dismiss">{t.blog.close}</button>
-    <a class="btn blog-reader-full">{t.blog.readFull}<span aria-hidden="true"> ↗</span></a>
   </footer>
 </dialog>
 
-{previews.map(({ post, Content, headings }) => (
-  <template data-blog-preview={post.id} data-title={post.data.title} data-description={post.data.description} data-url={`${path(lang, 'blog')}${post.id.slice(3)}/`}>
+{previews.map(({ post, Content, headings, translation }) => (
+  <template data-blog-preview={post.id} data-title={post.data.title} data-description={post.data.description} data-url={`${path(lang, 'blog')}${post.id.slice(3)}/`} data-translation={translation}>
     <div class:list={['blog-reader-layout', { 'blog-reader-layout--plain': headings.length === 0 }]}>
       {headings.length > 0 && (
         <details class="blog-reader-outline" open>
@@ -61,6 +76,7 @@ const previews = await Promise.all(posts.map(async (post) => ({ post, ...await r
   const title = dialog.querySelector<HTMLElement>('#blog-reader-title')!;
   const description = dialog.querySelector<HTMLElement>('#blog-reader-description')!;
   const full = dialog.querySelector<HTMLAnchorElement>('.blog-reader-full')!;
+  const translation = dialog.querySelector<HTMLAnchorElement>('.blog-reader-translation')!;
   const templates = Array.from(document.querySelectorAll<HTMLTemplateElement>('template[data-blog-preview]'));
   let stopWatching = () => {};
 
@@ -75,6 +91,9 @@ const previews = await Promise.all(posts.map(async (post) => ({ post, ...await r
     title.textContent = template.dataset.title ?? '';
     description.textContent = template.dataset.description ?? '';
     full.href = template.dataset.url!;
+    translation.hidden = !template.dataset.translation;
+    if (template.dataset.translation) translation.href = template.dataset.translation;
+    else translation.removeAttribute('href');
     content.replaceChildren(template.content.cloneNode(true));
     const body = content.querySelector<HTMLElement>('.post-body')!;
     const headingIds = new Map<string, string>();

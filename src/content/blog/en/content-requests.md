@@ -1,6 +1,6 @@
 ---
 title: Content Requests, made simple
-description: What counts as a Content Request in AEM, why it differs from Analytics, and how to review API and bot usage.
+description: What counts as a Content Request in AEM, why it differs from Analytics, and how to manage usage with Adobe's tools.
 date: 2026-12-16
 draft: false
 ---
@@ -58,8 +58,6 @@ These are the main rules:
 
 The filters also apply to HTML and API requests. Full details are in the documentation linked at the end.
 
-A practical detail: if a page displays "not found" but technically responds as a successful page (HTTP 200), it can count. It should return the 404 error code instead.
-
 ## What about API Calls?
 
 An API Call is a request that a website, mobile app, or other system makes to AEM to retrieve content.
@@ -76,20 +74,59 @@ Adobe maintains and updates exclusions for recognized bots, including search eng
 
 **Audit this traffic regularly to decide which bots bring value and which you want to limit.**
 
-Start with your CDN logs: check which bots identify themselves, which pages they request, how often, and how many requests they generate. The `User-Agent`, the identification sent by whoever makes the request, is a useful clue to cross-check against the traffic's origin and behavior.
+Start with your CDN logs: check which bots identify themselves, which pages they request, how often, and how many requests they generate. Also review the country, source network (AS), IP addresses, `User-Agent`, and bot category. The `User-Agent` is the identification sent by whoever makes the request; cross-check it against the traffic's origin and behavior, especially when it is empty.
+
+You can enrich logs with the bot name and source network using AEM request transformations. The documentation includes examples for recording this information and analyzing it in the dashboards.
 
 Then use `robots.txt` to specify which parts of the site each bot is allowed to crawl. Review these decisions to maintain the visibility you want in search engines and AI services.
 
 **`robots.txt` gives instructions to bots that respect it.** To stop those that ignore it or reduce excessive traffic, use blocking or request rate limits at the CDN or WAF, the web application firewall.
 
+After analyzing traffic, you can apply [traffic filter rules](https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/security/traffic-filter-rules-including-waf) using signals such as country, network, or identified bot. To control bursts, configure rate limits with criteria suited to the pattern you observe. Tune your rules to preserve access for legitimate users and services.
+
+## How to avoid unnecessary usage
+
+Alongside managing bots, implementation choices can help you make better use of your license:
+
+- **Return a 404 when a page does not exist.** Displaying "not found" with an HTTP 200 response means that request can count as a successful page.
+- **Use appropriate availability checks.** In AEM, point monitoring tools at `/system/probes/health` or use `HEAD` instead of downloading pages with `GET`. For Edge Delivery Services, use `HEAD`: that health check path does not exist there.
+- **Tune your own crawlers' frequency.** An internal search crawler constantly scanning the entire site also generates usage. Balance content freshness with the requests needed.
+- **Redirect with HTTP 301 or 302.** This avoids loading an intermediate page that redirects with JavaScript and can add another CR.
+- **Combine or reduce API calls.** Check whether a page can retrieve its content with fewer requests.
+- **Preserve the original `User-Agent` through your CDN or headless integration.** This information helps identify bots covered by the exclusions.
+
+## Which tools does Adobe provide?
+
+**The license dashboard shows usage; the log dashboards help explain the traffic behind it.**
+
+### Cloud Manager License dashboard
+
+Sign in to [Cloud Manager](https://my.cloudmanager.adobe.com/), select your organization, and open **License > Sites > View usage details**. Access to the License dashboard requires the **Business Owner** role.
+
+You can review monthly Sites usage by program and contract year, and export the data as CSV using **Download report**. If you use a BYO CDN, supplement this view with its reports: the dashboard reflects data recorded by Adobe's CDN.
+
+You can also ask your Adobe team or Customer Support for a **top usage report** to identify the main drivers of consumption. The [License dashboard guide](https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/implementing/using-cloud-manager/license-dashboard) explains the steps and scope.
+
+### CDN Log Analysis Tooling
+
+Adobe provides [CDN Log Analysis Tooling](https://experienceleague.adobe.com/en/docs/experience-manager-learn/cloud-service/cloud-manager/devops/cdn-log-analysis), with ready-made dashboards for **Splunk** and **ELK** (Elasticsearch, Logstash, and Kibana):
+
+- **CDN Cache Hit Ratio:** which requests the cache serves and which it does not, including the most frequent URLs.
+- **CDN Traffic Dashboard:** traffic volumes, errors, origin requests, and per-IP spikes.
+- **WAF Dashboard:** analyzed, flagged, or blocked requests, and patterns by IP, country, or `User-Agent`.
+
+Connect them to your logs by forwarding logs to Splunk or importing them into ELK. The [official repository](https://github.com/adobe/AEMCS-CDN-Log-Analysis-Tooling) includes the dashboards and instructions, plus a Docker setup to get started with ELK locally.
+
+These dashboards analyze traffic. To compare it with CRs, apply the counting rules: raw request counts remain a different metric from license usage.
+
 ## Transparency: how to review your usage
 
 You can review your usage with these steps:
 
-1. Select the domains and period covered by the usage report you want to check.
+1. Check usage in the License dashboard and scope your review to the same period and the relevant programs and domains.
 2. Get the logs from the relevant CDN. Adobe CDN logs can be downloaded from Cloud Manager; if you use a BYO CDN, get them from your provider.
 3. Apply Adobe's filters and the API Call conversion for your license.
-4. Compare the result with reported usage. If there are differences, review bots, additional calls, and whether the logs cover the entire period and all domains.
+4. Compare the result with reported usage. Use the log dashboards to investigate bots, spikes, and additional calls, and check that the logs cover the entire period and all domains.
 
 The more complete the logs and bot identification, the more accurate the calculation. Adobe can help you clarify differences.
 
@@ -100,5 +137,13 @@ The more complete the logs and bot identification, the more accurate the calcula
 [Official Adobe documentation: Content Requests in AEM as a Cloud Service](https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/implementing/using-cloud-manager/content-requests).
 
 [Official product description: Content Request definition and API Call conversion](https://helpx.adobe.com/legal/product-descriptions/aem-cloud-service.html).
+
+[Cloud Manager License dashboard: Sites usage, CSV export, and top usage report](https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/implementing/using-cloud-manager/license-dashboard).
+
+[CDN Log Analysis Tooling: dashboards and Splunk/ELK integration](https://experienceleague.adobe.com/en/docs/experience-manager-learn/cloud-service/cloud-manager/devops/cdn-log-analysis).
+
+[Official AEMCS CDN Log Analysis Tooling repository](https://github.com/adobe/AEMCS-CDN-Log-Analysis-Tooling).
+
+[Traffic filter rules, WAF, and rate limits](https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/security/traffic-filter-rules-including-waf).
 
 This summary explains the general rules. Your contract sets out the terms of your license.
